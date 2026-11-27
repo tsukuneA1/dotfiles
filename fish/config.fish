@@ -1,3 +1,7 @@
+if test -d "$HOME/.local/bin"
+    fish_add_path --path --move "$HOME/.local/bin"
+end
+
 if test -d "$HOME/go/bin"
     fish_add_path --path "$HOME/go/bin"
 end

@@ -1,4 +1,217 @@
 vim.g.mapleader = " "
+
+-- Display settings imported from ryoppippi/dotfiles.
+vim.opt.termguicolors = true
+vim.opt.number = true
+vim.opt.relativenumber = true
+vim.opt.cursorline = true
+vim.opt.cursorcolumn = true
+vim.opt.wrap = false
+vim.opt.mouse = "a"
+vim.opt.scrolloff = 4
+vim.opt.splitright = true
+vim.opt.splitbelow = true
+vim.opt.pumblend = 10
+vim.opt.laststatus = 0
+vim.opt.showcmd = false
+vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter", "InsertLeave", "FocusGained" }, {
+  callback = function()
+    if vim.wo.number then
+      vim.wo.relativenumber = true
+      vim.wo.cursorcolumn = true
+    end
+  end,
+})
+vim.api.nvim_create_autocmd({ "BufLeave", "WinLeave", "InsertEnter", "FocusLost" }, {
+  callback = function()
+    vim.wo.relativenumber = false
+    vim.wo.cursorcolumn = false
+  end,
+})
+
+local function setup_view_and_search()
+  if vim.fn.has("nvim-0.11") == 0 then
+    vim.notify("The imported theme and search require Neovim 0.11+: use ~/.local/bin/nvim", vim.log.levels.WARN)
+    return
+  end
+  local lazy_path = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+  if vim.fn.isdirectory(lazy_path) == 0 then
+    local output = vim.fn.system({ "git", "clone", "--filter=blob:none", "--single-branch",
+      "--branch=stable", "https://github.com/folke/lazy.nvim.git", lazy_path })
+    if vim.v.shell_error ~= 0 then
+      vim.notify("Could not install lazy.nvim: " .. output, vim.log.levels.ERROR)
+      return
+    end
+  end
+  vim.opt.rtp:prepend(lazy_path)
+  require("lazy").setup({
+    spec = {
+      { "windwp/nvim-autopairs", event = "InsertEnter", opts = {} },
+      {
+        "hrsh7th/nvim-cmp",
+        event = "InsertEnter",
+        dependencies = {
+          "hrsh7th/cmp-nvim-lsp",
+          "hrsh7th/cmp-buffer",
+          "hrsh7th/cmp-path",
+          { "L3MON4D3/LuaSnip", version = "v2.*" },
+          "saadparwaiz1/cmp_luasnip",
+          "windwp/nvim-autopairs",
+        },
+        config = function()
+          local cmp = require("cmp")
+          local luasnip = require("luasnip")
+          local snippets = vim.json.decode(table.concat(
+            vim.fn.readfile(vim.fn.stdpath("config") .. "/snippets/python.json"), "\n"))
+          local python_snippets = {}
+          for name, snippet in pairs(snippets) do
+            local prefixes = type(snippet.prefix) == "table" and snippet.prefix or { snippet.prefix }
+            for _, prefix in ipairs(prefixes) do
+              python_snippets[#python_snippets + 1] = luasnip.parser.parse_snippet({
+                trig = prefix, name = name, dscr = snippet.description,
+              }, type(snippet.body) == "table" and table.concat(snippet.body, "\n") or snippet.body)
+            end
+          end
+          luasnip.add_snippets("python", python_snippets)
+          cmp.setup({
+            snippet = { expand = function(args) luasnip.lsp_expand(args.body) end },
+            completion = { completeopt = "menu,menuone,noinsert" },
+            preselect = cmp.PreselectMode.None,
+            mapping = cmp.mapping.preset.insert({
+              ["<C-Space>"] = cmp.mapping.complete(),
+              ["<C-e>"] = cmp.mapping.abort(),
+              ["<CR>"] = cmp.mapping.confirm({ select = true }),
+              ["<Down>"] = cmp.mapping.select_next_item({ behavior = cmp.SelectBehavior.Select }),
+              ["<Up>"] = cmp.mapping.select_prev_item({ behavior = cmp.SelectBehavior.Select }),
+              ["<Tab>"] = cmp.mapping(function(fallback)
+                if luasnip.expand_or_locally_jumpable() then
+                  luasnip.expand_or_jump()
+                elseif cmp.visible() then
+                  cmp.select_next_item({ behavior = cmp.SelectBehavior.Select })
+                else
+                  fallback()
+                end
+              end, { "i", "s" }),
+              ["<S-Tab>"] = cmp.mapping(function(fallback)
+                if luasnip.locally_jumpable(-1) then luasnip.jump(-1) else fallback() end
+              end, { "i", "s" }),
+            }),
+            sources = {
+              { name = "nvim_lsp" },
+              { name = "luasnip" },
+              { name = "path" },
+              { name = "buffer", keyword_length = 2 },
+            },
+            window = { documentation = cmp.config.window.bordered() },
+          })
+          cmp.event:on("confirm_done", require("nvim-autopairs.completion.cmp").on_confirm_done())
+        end,
+      },
+      {
+        "rebelot/kanagawa.nvim",
+        commit = "bb85e4bfc8d89b0e62c8fa53ccdd13d12e2f77b3",
+        lazy = false,
+        priority = 1000,
+        config = function()
+          require("kanagawa").setup({
+            transparent = true,
+            overrides = function()
+              return { StatusLine = { link = "Normal" }, StatusLineNC = { link = "Normal" } }
+            end,
+          })
+          vim.cmd.colorscheme("kanagawa-dragon")
+        end,
+      },
+      { "echasnovski/mini.icons", commit = "eab3e692d796d78ea6ffc978d8a380ff26fcf4e3", opts = {} },
+      {
+        "Bekaboo/dropbar.nvim",
+        commit = "f7c6fa21e2a7c32576e7a1791774a3736987f467",
+        event = { "BufReadPost", "BufNewFile" },
+        keys = { { "<leader>h", function() require("dropbar.api").pick() end, desc = "Select a path component" } },
+        opts = {
+          bar = {
+            enable = function(buf, win)
+              return not vim.api.nvim_win_get_config(win).zindex
+                and vim.bo[buf].buftype == ""
+                and vim.api.nvim_buf_get_name(buf) ~= ""
+                and vim.bo[buf].filetype ~= "oil"
+                and vim.bo[buf].filetype ~= "netrw"
+                and not vim.wo[win].diff
+            end,
+            pick = { pivots = "asdfghjklzxcvbnm,./qwertyuiop" },
+          },
+          sources = {
+            path = {
+              -- BufEnter follows each file's directory; keep the path visible across :cd.
+              relative_to = vim.fn.expand("~"),
+              modified = function(sym)
+                return sym:merge({ icon = " ", name_hl = "DiffAdded", icon_hl = "DiffAdded" })
+              end,
+            },
+          },
+        },
+      },
+      {
+        "stevearc/oil.nvim",
+        commit = "d3733d933833a0e59b813ecec99341527adf0c28",
+        dependencies = { "echasnovski/mini.icons" },
+        cmd = "Oil",
+        keys = { { "<leader>e", function() require("oil").open() end, desc = "Open Oil file browser" } },
+        opts = {
+          default_file_explorer = false,
+          view_options = { show_hidden = true },
+        },
+      },
+      {
+        "folke/snacks.nvim",
+        commit = "882c996cf28183f4d63640de0b4c02ec886d01f2",
+        lazy = false,
+        priority = 900,
+        opts = {
+          picker = {
+            ui_select = true,
+            follow = false,
+            ignored = false,
+            exclude = { ".git", "node_modules", ".venv", "venv", "__pycache__", ".cache", "dist", "build", "target" },
+            formatters = { file = { filename_first = true, truncate = 400 } },
+            sources = {
+              files = { cmd = "rg", args = { "--one-file-system" } },
+              grep = { args = { "--one-file-system" } },
+            },
+          },
+        },
+      },
+    },
+    concurrency = 1,
+    checker = { enabled = false },
+    change_detection = { notify = false },
+    lockfile = vim.fn.stdpath("data") .. "/lazy-lock.json",
+  })
+
+  local function search_directory()
+    local cwd = vim.uv.fs_realpath(vim.fn.getcwd()) or vim.fn.getcwd()
+    if cwd == "/" or cwd == vim.fn.expand("~") or cwd == "/mnt"
+        or cwd:match("^/mnt/[A-Za-z]/") or cwd:match("^/mnt/[A-Za-z]$") then
+      vim.notify("Use :cd to choose a Linux project directory before searching", vim.log.levels.WARN)
+      return
+    end
+    if vim.fn.executable("rg") ~= 1 then
+      vim.notify("rg (ripgrep) is required for file and text search", vim.log.levels.WARN)
+      return
+    end
+    return cwd
+  end
+  vim.keymap.set("n", ",,", function()
+    local cwd = search_directory()
+    if cwd then Snacks.picker.smart({ cwd = cwd, filter = { cwd = true } }) end
+  end, { desc = "Find files" })
+  vim.keymap.set("n", ",<Space>", function()
+    local cwd = search_directory()
+    if cwd then Snacks.picker.grep({ cwd = cwd, hidden = true }) end
+  end, { desc = "Search text in files" })
+end
+setup_view_and_search()
+
 -- Draw a guide at each four-space indentation level (including Python).
 vim.opt.list = true
 vim.opt.listchars = { tab = "│ ", leadmultispace = "│   ", trail = "·" }
@@ -15,6 +228,82 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.bo.softtabstop = 4
     vim.bo.tabstop = 4
   end,
+})
+
+-- Pyright supplies type-aware method completion and documentation.
+local warned_missing_pyright = false
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "python",
+  callback = function(args)
+    if vim.fn.executable("pyright-langserver") ~= 1 then
+      if not warned_missing_pyright then
+        warned_missing_pyright = true
+        vim.notify("Python docs require Pyright: npm install --global pyright", vim.log.levels.WARN)
+      end
+      return
+    end
+    local directory = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(args.buf), ":p:h")
+    -- Stop before the home repository so loose scripts cannot scan the whole home.
+    local marker = vim.fs.find({ "pyrightconfig.json", "pyproject.toml", "setup.py", ".git" }, {
+      path = directory, upward = true, stop = vim.fn.expand("~"),
+    })[1]
+    local root = marker and vim.fs.dirname(marker) or directory
+    local environment = vim.env.VIRTUAL_ENV or (root .. "/.venv")
+    local python = environment .. "/bin/python"
+    vim.lsp.start({
+      name = "pyright",
+      cmd = { "pyright-langserver", "--stdio" },
+      root_dir = root,
+      capabilities = require("cmp_nvim_lsp").default_capabilities(),
+      settings = {
+        python = {
+          pythonPath = vim.fn.executable(python) == 1 and python or nil,
+          analysis = { diagnosticMode = "openFilesOnly", autoSearchPaths = true },
+        },
+      },
+      on_attach = function(_, buf)
+        vim.keymap.set("n", "K", vim.lsp.buf.hover, {
+          buffer = buf, desc = "Show Python documentation",
+        })
+        vim.keymap.set("i", "<C-k>", vim.lsp.buf.signature_help, {
+          buffer = buf, desc = "Show Python function parameters",
+        })
+      end,
+    })
+  end,
+})
+-- One debounced timer also works in Visual mode, unlike CursorHold/CursorHoldI.
+local hover_timer = vim.uv.new_timer()
+local hover_group = vim.api.nvim_create_augroup("IdleDocumentation", { clear = true })
+vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "TextChanged", "TextChangedI",
+  "ModeChanged", "BufEnter", "LspAttach" }, {
+  group = hover_group,
+  callback = function()
+    hover_timer:stop()
+    local mode = vim.fn.mode()
+    if not (mode == "n" or mode == "i" or mode == "v" or mode == "V" or mode == "\22")
+        or vim.bo.buftype ~= "" then return end
+    local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
+    local cursor = vim.api.nvim_win_get_cursor(win)
+    local tick = vim.api.nvim_buf_get_changedtick(buf)
+    hover_timer:start(1000, 0, vim.schedule_wrap(function()
+      if vim.api.nvim_get_current_win() ~= win or vim.api.nvim_get_current_buf() ~= buf
+          or vim.fn.mode() ~= mode or vim.api.nvim_buf_get_changedtick(buf) ~= tick
+          or not vim.deep_equal(vim.api.nvim_win_get_cursor(win), cursor) then return end
+      local ok, cmp = pcall(require, "cmp")
+      if vim.fn.pumvisible() == 1 or (ok and cmp.visible()) then return end
+      if #vim.lsp.get_clients({ bufnr = buf, method = "textDocument/hover" }) == 0 then return end
+      vim.lsp.buf.hover({
+        silent = true, focus = false, focusable = false, border = "rounded",
+        max_width = 80, max_height = 20,
+        close_events = { "CursorMoved", "CursorMovedI", "InsertCharPre", "ModeChanged", "BufLeave" },
+      })
+    end))
+  end,
+})
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  group = hover_group,
+  callback = function() hover_timer:stop(); hover_timer:close() end,
 })
 local function jump_netrw_directory(direction)
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
@@ -388,201 +677,6 @@ vim.api.nvim_create_autocmd("BufWipeout", {
     netrw_pending[args.buf] = nil
   end,
 })
-
--- Load VS Code-style Python snippets and expand them with <Tab>.
-local snippet_file = vim.fn.stdpath("config") .. "/snippets/python.json"
-local snippet_lines = vim.fn.readfile(snippet_file)
-local vscode_snippets = vim.json.decode(table.concat(snippet_lines, "\n"))
-local snippets_by_prefix = {}
-for _, snippet in pairs(vscode_snippets) do
-  snippets_by_prefix[snippet.prefix] = snippet
-end
-
-local function render_body(body)
-  if type(body) == "table" then
-    body = table.concat(body, "\n")
-  end
-
-  local rendered = ""
-  local cursor_offset
-  local i = 1
-  while i <= #body do
-    local rest = body:sub(i)
-    if rest:sub(1, 2) == "$0" then
-      cursor_offset = #rendered
-      i = i + 2
-    else
-      local token = rest:match("^%${%d+:[^}]*}")
-      if token then
-        rendered = rendered .. token:match("^%${%d+:(.*)}$")
-        i = i + #token
-      else
-        token = rest:match("^%${%d+}") or rest:match("^%$%d+")
-        if token then
-          i = i + #token
-        else
-          rendered = rendered .. body:sub(i, i)
-          i = i + 1
-        end
-      end
-    end
-  end
-  return rendered, cursor_offset or #rendered
-end
-
-local function expand_or_insert_tab()
-  local cursor = vim.api.nvim_win_get_cursor(0)
-  local row, col = cursor[1] - 1, cursor[2]
-  local line = vim.api.nvim_get_current_line()
-  local prefix = line:sub(1, col):match("([%w_]+)$")
-  local snippet = prefix and snippets_by_prefix[prefix]
-  if not snippet then
-    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Tab>", true, false, true), "n", false)
-    return
-  end
-
-  local expanded, offset = render_body(snippet.body)
-  local start_col = col - #prefix
-  local indent = line:sub(1, start_col):match("^[ \t]*")
-  local replacement = vim.split(expanded, "\n", { plain = true })
-  for i = 2, #replacement do
-    replacement[i] = indent .. replacement[i]
-  end
-  vim.api.nvim_buf_set_text(0, row, start_col, row, col, replacement)
-
-  local before_cursor = expanded:sub(1, offset)
-  local newline_count = select(2, before_cursor:gsub("\n", ""))
-  local last_newline = before_cursor:match(".*()\n")
-  local target_col = last_newline and (#before_cursor - last_newline) or #before_cursor
-  if newline_count == 0 then
-    target_col = start_col + target_col
-  else
-    target_col = #indent + target_col
-  end
-  vim.api.nvim_win_set_cursor(0, { row + newline_count + 1, target_col })
-end
-
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "python",
-  callback = function(args)
-    vim.keymap.set("i", "<Tab>", expand_or_insert_tab, {
-      buffer = args.buf,
-      silent = true,
-      desc = "Expand Python snippet",
-    })
-  end,
-})
-
--- Show keyword matches automatically while typing.  Ctrl-N completion also
--- searches other loaded buffers, so names from open files appear here too.
-vim.opt.completeopt = { "menuone", "noinsert" }
-local accepted_completion
-local function remember_accepted_completion()
-  accepted_completion = {
-    buf = vim.api.nvim_get_current_buf(),
-    cursor = vim.api.nvim_win_get_cursor(0),
-    line = vim.api.nvim_get_current_line(),
-  }
-end
-vim.api.nvim_create_autocmd("TextChangedI", {
-  callback = function()
-    if accepted_completion then
-      local same_text = accepted_completion.buf == vim.api.nvim_get_current_buf()
-        and vim.deep_equal(accepted_completion.cursor, vim.api.nvim_win_get_cursor(0))
-        and accepted_completion.line == vim.api.nvim_get_current_line()
-      if same_text then return end
-      accepted_completion = nil
-    end
-    if vim.fn.pumvisible() == 1 then
-      return
-    end
-
-    local buf = vim.api.nvim_get_current_buf()
-    local cursor = vim.api.nvim_win_get_cursor(0)
-    local changedtick = vim.api.nvim_buf_get_changedtick(buf)
-    local line = vim.api.nvim_get_current_line()
-    local prefix = line:sub(1, cursor[2]):match("([%a_][%w_]*)$")
-    if not prefix or #prefix < 2 then
-      return
-    end
-
-    vim.schedule(function()
-      if vim.fn.mode() ~= "i" or vim.api.nvim_get_current_buf() ~= buf
-          or vim.api.nvim_buf_get_changedtick(buf) ~= changedtick
-          or accepted_completion then
-        return
-      end
-      local current_cursor = vim.api.nvim_win_get_cursor(0)
-      if current_cursor[1] ~= cursor[1] or current_cursor[2] ~= cursor[2] then
-        return
-      end
-      if vim.bo[buf].filetype == "python" then
-        local matches = {}
-        local seen = {}
-        for name, snippet in pairs(snippets_by_prefix) do
-          if name:sub(1, #prefix) == prefix then
-            matches[#matches + 1] = {
-              word = name,
-              kind = "S",
-              menu = snippet.description or "snippet",
-              user_data = "python_snippet",
-            }
-            seen[name] = true
-          end
-        end
-        if #matches > 0 then
-          table.sort(matches, function(a, b) return a.word < b.word end)
-          -- Keep ordinary names available when a snippet has the same prefix.
-          local line_count = math.min(vim.api.nvim_buf_line_count(buf), 2000)
-          for _, text in ipairs(vim.api.nvim_buf_get_lines(buf, 0, line_count, false)) do
-            for word in text:gmatch("[%a_][%w_]*") do
-              if word ~= prefix and word:sub(1, #prefix) == prefix and not seen[word] then
-                matches[#matches + 1] = { word = word, kind = "W" }
-                seen[word] = true
-                if #matches >= 100 then break end
-              end
-            end
-            if #matches >= 100 then break end
-          end
-          vim.fn.complete(cursor[2] - #prefix + 1, matches)
-          return
-        end
-      end
-      vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-n>", true, false, true), "n", false)
-    end)
-  end,
-})
-
--- Expand a snippet after its completion item is accepted.
-vim.api.nvim_create_autocmd("CompleteDone", {
-  callback = function()
-    local item = vim.v.completed_item
-    if item.word and item.word ~= "" then remember_accepted_completion() end
-    if item.user_data ~= "python_snippet" then
-      return
-    end
-    local buf = vim.api.nvim_get_current_buf()
-    local cursor = vim.api.nvim_win_get_cursor(0)
-    vim.schedule(function()
-      if vim.fn.mode() == "i" and vim.api.nvim_get_current_buf() == buf
-          and vim.deep_equal(vim.api.nvim_win_get_cursor(0), cursor) then
-        expand_or_insert_tab()
-        remember_accepted_completion()
-      end
-    end)
-  end,
-})
-
--- Accept the selected completion with Enter; otherwise insert a newline.
-vim.keymap.set("i", "<CR>", function()
-  return vim.fn.pumvisible() == 1 and "<C-y>" or "<CR>"
-end, { expr = true, desc = "Accept completion or insert newline" })
-vim.keymap.set("i", "<Down>", function()
-  return vim.fn.pumvisible() == 1 and "<C-n>" or "<Down>"
-end, { expr = true, desc = "Next completion or move down" })
-vim.keymap.set("i", "<Up>", function()
-  return vim.fn.pumvisible() == 1 and "<C-p>" or "<Up>"
-end, { expr = true, desc = "Previous completion or move up" })
 
 -- Pick a directory from :cd with fzf.  :cd hoge/<Tab> searches below hoge.
 local function fzf_cd(argument)

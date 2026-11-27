@@ -72,6 +72,12 @@ sudo apt install w3m gh
 | `nvim/snippets/python.json` | Python 用スニペット | `~/.config/nvim/snippets/python.json` へシンボリックリンク |
 | `bash/exec-fish.bash` | `c` で直下のディレクトリを fzf 選択、引数付き移動、対話 bash から `exec fish` | `~/.bashrc` の末尾に管理ブロックを追加 |
 
+通常の `nvim` にも ryoppippi さんの設定から、透過背景の Kanagawa Dragon、行番号・相対行番号、カーソル行・列の表示、検索画面を取り込んでいる。入力中や別ウィンドウへ移ったときは相対行番号とカーソル列を消す。行の折り返しとステータス行は非表示にし、既存のインデントガイドを使う。
+ノーマルモードの `,,` でファイル検索、`, Space`（カンマの後にスペース）でテキスト検索を開く。文字を入力して絞り込み、Enter で対象を開く。検索対象は現在のディレクトリ以下で、テキスト検索には隠しファイルも含める。依存パッケージ・キャッシュ・ビルド成果物を除外し、シンボリックリンクや別のファイルシステムをたどらない。ホーム全体・ルート・Windows ドライブからの検索は開始しないので、先に `:cd` で Linux 側の作業ディレクトリへ移動する。
+ノーマルモードの `Space e` で Oil のファイル一覧を開く。Enter でファイル・ディレクトリを開き、`-` で親ディレクトリへ移動する。通常のファイルから `-` を押した場合は、従来どおり netrw を開く。
+ファイルを開くと上部に dropbar のパス表示を出す。ホームからの階層を表示し、ファイルを開いたときに作業ディレクトリが移動してもパスを省略しない。`Space h` またはマウスでパスの項目を選べる。Oil・netrw・検索用のウィンドウでは非表示にする。
+見た目と検索は Neovim 0.11 以上と `rg` が必要。この PC では Neovim 0.12.6 と `rg` を導入済み。テーマ・検索・アイコン・Oil・dropbar に加え、入力支援には nvim-autopairs、nvim-cmp、LuaSnip と補完ソースを使う。既存の表示・検索プラグインは固定バージョンを維持し、lazy.nvim の導入処理は並列数 1 に制限する。既存の netrw、Python docstring、スニペット、`:` の操作も引き続き使う。
+
 Neovim では `:cd<Tab>` でカレントディレクトリ以下を選び、`:cd hoge/<Tab>` で `hoge/` 以下を選べる。候補は 6 階層まで表示し、選択するとそのディレクトリへ移動する。
 `:cd<Tab>` の候補にはフォルダーアイコンを表示する。netrw の一覧では左端にフォルダーや拡張子に応じたファイルアイコンを表示する。アイコンには [Nerd Fonts](https://www.nerdfonts.com/font-downloads) の記号を使うため、**画面を描画する端末のフォント**に Nerd Font を指定する必要がある。WSL の Ubuntu を Windows Terminal で開いている場合は、Windows 側で Nerd Font を「すべてのユーザーに対してインストール」し、Windows Terminal のフォント フェイスで選ぶ。この PC では全プロファイル共通で `0xProto Nerd Font Mono` を指定している。Ubuntu 内の `~/.local/share/fonts` に入れるだけでは Windows Terminal の表示は変わらない。
 `nvim .` のディレクトリ一覧はツリー表示になり、ディレクトリ上で Enter を押すと `:pwd` を変えずにその場で展開・折りたたみできる。ファイルを開いた場合はそのファイルのディレクトリに移る。
@@ -80,6 +86,27 @@ Neovim では `:cd<Tab>` でカレントディレクトリ以下を選び、`:cd
 ノーマルモードで `-` を押すと netrw に戻る。Git 管理下のファイルでは、左端に追加 `+`、変更 `~`、削除 `_` を表示する。netrw では変更ファイルに `M` などの状態を表示し、変更を含むディレクトリに `●` を表示する。
 ホームディレクトリの Git 表示は省略する。ホーム全体の変更確認による起動時の遅延を防ぐため、他のディレクトリの Git 表示も一覧が開いた後にまとめて更新する。
 PDF を開くと Linux 側の `xpdf` ウィンドウでページを表示する。netrw から開いた場合は一覧に戻り、PDF を直接指定して起動した場合はそのディレクトリの一覧を開く。PDF の閲覧には `xpdf` が必要。
+
+入力支援には Neovim 0.11 以上を使う。Python の補完・docstring は標準の LSP クライアントと Pyright を使う。Linux 側で Node.js と Pyright を用意する。
+
+```sh
+npm install --global pyright
+```
+
+括弧 `()`・`[]`・`{}`、引用符の片側を入力すると閉じ側も挿入してカーソルを間に置く。閉じ側を入力すると既存の閉じ文字を通過し、空のペアで Backspace を押すと両側を削除する。
+Python ファイルを開くと言語サーバーが起動し、`self.` やインスタンスの `.` の後に型に応じたメソッド・属性候補を表示する。候補は上下キーまたは `Ctrl-n` / `Ctrl-p` で選び、Enter で確定する。`Ctrl-Space` で候補を再表示し、`Ctrl-e` で閉じる。既存の Python スニペットは候補から確定するか、略語の後で Tab を押して展開する。展開中の入力欄は Tab / Shift-Tab で移動できる。
+通常・挿入・ビジュアルモードでカーソルを約1秒止めると、その位置の docstring・型情報をフォーカスを移さず表示する（LSP が情報を返すシンボルが対象）。補完候補の表示中は候補側の説明を使う。移動や入力、モード変更で自動表示を閉じる。ノーマルモードの `K` でも表示でき、引数の入力中に `Ctrl-k` を押すと引数の説明を表示する。仮想環境は起動元の `VIRTUAL_ENV`、またはプロジェクト直下の `.venv` を使う。負荷を抑えるため診断は開いているファイルに限定し、プロジェクト探索はホーム手前で止める。
+
+この PC には [ryoppippi/dotfiles の Neovim 設定](https://github.com/ryoppippi/dotfiles/tree/7399630c1273a69e03e07d0cf108a78affc90942/nvim) も `~/.config/nvim-ryoppippi` に別途配置している。
+
+```sh
+nvim                                  # このリポジトリの従来設定
+env NVIM_APPNAME=nvim-ryoppippi nvim    # ryoppippi さんの設定
+```
+
+Neovim v0.12.6 は `~/.local/opt/nvim-v0.12.6` に配置し、`~/.local/bin/nvim` から起動する。システムの `/usr/bin/nvim` も残す。別設定では Nix のプラグイン固定情報を `lazy-lock.json` に変換し、インストールの並列数を 1 に制限している。作者のローカル環境が必要な `nvim-in-the-loop` は無効化し、`nvim-pnpm-catalog-lens` は公開リポジトリから取得する。調整内容は `~/.config/nvim-ryoppippi/LOCAL-SETUP.md` に記録する。
+fish は `~/.local/bin` をシステムのコマンドより優先する。起動時に `options.lua` の `guicursor` で `E546: Illegal mode` が出る場合は古い Neovim が選ばれているので、`~/.local/bin/nvim --version` を確認し、fish の設定を再読み込みする。
+検索・Git 画面に使う `rg`、`fd`、`lazygit` は `~/.local/bin` に、Python・Lua・Markdown 等の構文解析データは別設定のデータ領域に導入済み。`Space e` でファイル一覧、`,,` でファイル検索、`, Space` でテキスト検索を開く。コマンド入力は `;`（元設定とは `:` と `;` が逆）を使う。
 
 Claude Codeは `permissions.defaultMode = "auto"`、Codexは `approval_policy = "on-request"` と `approvals_reviewer = "auto_review"` を使用する。
 Claudeのauto modeの利用可否はアカウント・モデル・組織設定にも依存する。

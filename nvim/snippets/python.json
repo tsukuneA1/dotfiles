@@ -269,19 +269,6 @@
       "$0"
     ]
   },
-  "atcoder: 2D cumulative sum": {
-    "prefix": "at2d",
-    "description": "2次元累積和",
-    "body": [
-      "S = [[0]*(W+1) for _ in range(H+1)]",
-      "for i in range(H):",
-      "  for j in range(W):",
-      "    S[i+1][j+1] = S[i][j+1] + S[i+1][j] - S[i][j] + A[i][j]",
-      "# [r1, r2) x [c1, c2) の和:",
-      "# S[r2][c2] - S[r1][c2] - S[r2][c1] + S[r1][c1]",
-      "$0"
-    ]
-  },
   "atcoder: imos 1D": {
     "prefix": "atimos",
     "description": "imos法 (区間加算 -> 最後に累積和)",
