@@ -136,6 +136,7 @@ def main():
     fish = config_home / "fish/config.fish"
     nvim_init = config_home / "nvim/init.lua"
     nvim_python_snippets = config_home / "nvim/snippets/python.json"
+    nvim_cpp_snippets = config_home / "nvim/snippets/cpp.json"
     # Validate everything before touching the real configuration.
     changes = {}
     links = []
@@ -160,6 +161,7 @@ def main():
         links.append((herdr, herdr_source))
         links.append((nvim_init, REPO / "nvim/init.lua"))
         links.append((nvim_python_snippets, REPO / "nvim/snippets/python.json"))
+        links.append((nvim_cpp_snippets, REPO / "nvim/snippets/cpp.json"))
     codex_hooks = home / ".codex/hooks.json"
     trace_command = "python3 " + shlex.quote(str(REPO / "scripts/codex-trace-hook.py"))
     if observability:

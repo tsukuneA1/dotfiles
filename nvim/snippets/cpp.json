@@ -1,0 +1,398 @@
+{
+  "int input": {
+    "prefix": "ii",
+    "description": "整数入力",
+    "body": [
+      "long long ${1:n};",
+      "cin >> ${1:n};",
+      "$0"
+    ]
+  },
+  "read integers": {
+    "prefix": "mi",
+    "description": "複数の整数入力",
+    "body": [
+      "long long ${1:a}, ${2:b};",
+      "cin >> ${1:a} >> ${2:b};",
+      "$0"
+    ]
+  },
+  "read string": {
+    "prefix": "si",
+    "description": "空白区切りの文字列入力",
+    "body": [
+      "string ${1:s};",
+      "cin >> ${1:s};",
+      "$0"
+    ]
+  },
+  "read a b": {
+    "prefix": "ab",
+    "description": "a, b の整数入力",
+    "body": [
+      "long long a, b;",
+      "cin >> a >> b;",
+      "$0"
+    ]
+  },
+  "read a b c": {
+    "prefix": "abc",
+    "description": "a, b, c の整数入力",
+    "body": [
+      "long long a, b, c;",
+      "cin >> a >> b >> c;",
+      "$0"
+    ]
+  },
+  "read list": {
+    "prefix": [
+      "arr",
+      "li"
+    ],
+    "description": "長さ N の整数列入力",
+    "body": [
+      "vector<long long> ${1:A}(${2:N});",
+      "for (auto &x : ${1:A}) cin >> x;",
+      "$0"
+    ]
+  },
+  "graph input": {
+    "prefix": "gi",
+    "description": "無向グラフの入力 (頂点番号を 0-indexed に変換)",
+    "body": [
+      "vector<vector<int>> G(N);",
+      "for (int i = 0; i < M; ++i) {",
+      "    int u, v;",
+      "    cin >> u >> v;",
+      "    --u; --v;",
+      "    G[u].push_back(v);",
+      "    G[v].push_back(u);",
+      "}",
+      "$0"
+    ]
+  },
+  "atcoder: main template": {
+    "prefix": "atmain",
+    "description": "solve() 骨格 + 高速入出力 (GNU C++17)",
+    "body": [
+      "#include <bits/stdc++.h>",
+      "using namespace std;",
+      "using ll = long long;",
+      "",
+      "void solve() {",
+      "    $0",
+      "}",
+      "",
+      "int main() {",
+      "    ios::sync_with_stdio(false);",
+      "    cin.tie(nullptr);",
+      "    solve();",
+      "    return 0;",
+      "}"
+    ]
+  },
+  "atcoder: buffered output": {
+    "prefix": "atout",
+    "description": "改行で出力 (毎回 flush しない)",
+    "body": [
+      "for (const auto &x : ${1:ans}) cout << x << '\\n';",
+      "$0"
+    ]
+  },
+  "atcoder: fast input": {
+    "prefix": "atin",
+    "description": "高速入出力 (入力前に main() 内で設定)",
+    "body": [
+      "ios::sync_with_stdio(false);",
+      "cin.tie(nullptr);",
+      "$0"
+    ]
+  },
+  "atcoder: UnionFind": {
+    "prefix": "atuf",
+    "description": "UnionFind (経路圧縮 + union by size, 非再帰)",
+    "body": [
+      "struct UnionFind {",
+      "    vector<int> parent, size;",
+      "    explicit UnionFind(int n) : parent(n), size(n, 1) {",
+      "        iota(parent.begin(), parent.end(), 0);",
+      "    }",
+      "    int find(int x) {",
+      "        while (parent[x] != x) {",
+      "            parent[x] = parent[parent[x]];",
+      "            x = parent[x];",
+      "        }",
+      "        return x;",
+      "    }",
+      "    bool unite(int x, int y) {",
+      "        x = find(x); y = find(y);",
+      "        if (x == y) return false;",
+      "        if (size[x] < size[y]) swap(x, y);",
+      "        parent[y] = x;",
+      "        size[x] += size[y];",
+      "        return true;",
+      "    }",
+      "    int get_size(int x) { return size[find(x)]; }",
+      "};",
+      "$0"
+    ]
+  },
+  "atcoder: BIT (Fenwick Tree)": {
+    "prefix": "atbit",
+    "description": "BIT: 一点加算 + 区間和 O(log N), 0-indexed",
+    "body": [
+      "struct BIT {",
+      "    int n;",
+      "    vector<long long> d;",
+      "    explicit BIT(int n) : n(n), d(n + 1) {}",
+      "    void add(int i, long long x) {",
+      "        for (++i; i <= n; i += i & -i) d[i] += x;",
+      "    }",
+      "    long long sum(int r) const { // [0, r)",
+      "        long long s = 0;",
+      "        for (; r > 0; r -= r & -r) s += d[r];",
+      "        return s;",
+      "    }",
+      "    long long range_sum(int l, int r) const { // [l, r)",
+      "        return sum(r) - sum(l);",
+      "    }",
+      "};",
+      "$0"
+    ]
+  },
+  "atcoder: Dijkstra": {
+    "prefix": "atdij",
+    "description": "ダイクストラ法 (非負辺, g[v] = {{to, cost}, ...})",
+    "body": [
+      "vector<long long> dijkstra(const vector<vector<pair<int, long long>>> &g, int s) {",
+      "    const long long INF = 1LL << 60;",
+      "    vector<long long> dist(g.size(), INF);",
+      "    using P = pair<long long, int>;",
+      "    priority_queue<P, vector<P>, greater<P>> pq;",
+      "    dist[s] = 0;",
+      "    pq.emplace(0, s);",
+      "    while (!pq.empty()) {",
+      "        auto [d, v] = pq.top(); pq.pop();",
+      "        if (d > dist[v]) continue;",
+      "        for (auto [to, cost] : g[v]) {",
+      "            if (dist[to] > d + cost) {",
+      "                dist[to] = d + cost;",
+      "                pq.emplace(dist[to], to);",
+      "            }",
+      "        }",
+      "    }",
+      "    return dist;",
+      "}",
+      "$0"
+    ]
+  },
+  "atcoder: factorial table + nCr": {
+    "prefix": "atncr",
+    "description": "階乗・逆元テーブル + nCr (素数 MOD, MX <= MOD)",
+    "body": [
+      "const long long MOD = ${1:998244353};",
+      "const int MX = ${2:200010};",
+      "vector<long long> fact(MX, 1), finv(MX, 1);",
+      "for (int i = 1; i < MX; ++i) fact[i] = fact[i - 1] * i % MOD;",
+      "auto modpow = [&](long long a, long long e) {",
+      "    long long res = 1;",
+      "    for (; e > 0; e >>= 1, a = a * a % MOD) {",
+      "        if (e & 1) res = res * a % MOD;",
+      "    }",
+      "    return res;",
+      "};",
+      "finv[MX - 1] = modpow(fact[MX - 1], MOD - 2);",
+      "for (int i = MX - 1; i > 0; --i) finv[i - 1] = finv[i] * i % MOD;",
+      "auto nCr = [&](int n, int r) -> long long {",
+      "    if (r < 0 || r > n) return 0;",
+      "    return fact[n] * finv[r] % MOD * finv[n - r] % MOD;",
+      "};",
+      "$0"
+    ]
+  },
+  "atcoder: iterative DFS (order + par)": {
+    "prefix": "atdfs",
+    "description": "非再帰DFS: 行きがけ順 + 部分木サイズ",
+    "body": [
+      "vector<int> order, par(n, -1), st{${1:0}};",
+      "vector<bool> seen(n, false);",
+      "seen[${1:0}] = true;",
+      "while (!st.empty()) {",
+      "    int v = st.back(); st.pop_back();",
+      "    order.push_back(v);",
+      "    for (int to : g[v]) {",
+      "        if (!seen[to]) {",
+      "            seen[to] = true;",
+      "            par[to] = v;",
+      "            st.push_back(to);",
+      "        }",
+      "    }",
+      "}",
+      "vector<int> sub(n, 1);",
+      "for (auto it = order.rbegin(); it != order.rend(); ++it) {",
+      "    int v = *it;",
+      "    if (par[v] >= 0) sub[par[v]] += sub[v];",
+      "}",
+      "$0"
+    ]
+  },
+  "atcoder: BFS on graph": {
+    "prefix": "atbfs",
+    "description": "グラフBFS (dist = -1 が未訪問)",
+    "body": [
+      "vector<int> dist(n, -1);",
+      "queue<int> q;",
+      "dist[${1:0}] = 0;",
+      "q.push(${1:0});",
+      "while (!q.empty()) {",
+      "    int v = q.front(); q.pop();",
+      "    for (int to : g[v]) {",
+      "        if (dist[to] == -1) {",
+      "            dist[to] = dist[v] + 1;",
+      "            q.push(to);",
+      "        }",
+      "    }",
+      "}",
+      "$0"
+    ]
+  },
+  "atcoder: BFS on grid": {
+    "prefix": "atbfsg",
+    "description": "グリッドBFS (4近傍, 壁 #)",
+    "body": [
+      "vector<vector<int>> dist(H, vector<int>(W, -1));",
+      "queue<pair<int, int>> q;",
+      "dist[sr][sc] = 0;",
+      "q.emplace(sr, sc);",
+      "const int dr[] = {-1, 1, 0, 0}, dc[] = {0, 0, -1, 1};",
+      "while (!q.empty()) {",
+      "    auto [r, c] = q.front(); q.pop();",
+      "    for (int d = 0; d < 4; ++d) {",
+      "        int nr = r + dr[d], nc = c + dc[d];",
+      "        if (0 <= nr && nr < H && 0 <= nc && nc < W && S[nr][nc] != '#' && dist[nr][nc] == -1) {",
+      "            dist[nr][nc] = dist[r][c] + 1;",
+      "            q.emplace(nr, nc);",
+      "        }",
+      "    }",
+      "}",
+      "$0"
+    ]
+  },
+  "atcoder: grid 4-neighbor loop": {
+    "prefix": "atgrid",
+    "description": "4近傍ループ + 境界判定",
+    "body": [
+      "const int dr[] = {-1, 1, 0, 0}, dc[] = {0, 0, -1, 1};",
+      "for (int d = 0; d < 4; ++d) {",
+      "    int nr = r + dr[d], nc = c + dc[d];",
+      "    if (0 <= nr && nr < H && 0 <= nc && nc < W) {",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  },
+  "atcoder: cumulative sum": {
+    "prefix": "atacc",
+    "description": "1次元累積和 ([l, r) の和 = acc[r] - acc[l])",
+    "body": [
+      "vector<long long> acc(${1:A}.size() + 1, 0);",
+      "partial_sum(${1:A}.begin(), ${1:A}.end(), acc.begin() + 1);",
+      "$0"
+    ]
+  },
+  "atcoder: imos 1D": {
+    "prefix": "atimos",
+    "description": "imos法 (区間加算 -> 最後に累積和)",
+    "body": [
+      "vector<long long> imos(${1:N} + 1, 0);",
+      "// 区間 [l, r) に x を足す: imos[l] += x; imos[r] -= x;",
+      "$0",
+      "for (int i = 0; i < ${1:N}; ++i) imos[i + 1] += imos[i];"
+    ]
+  },
+  "atcoder: binary search on answer": {
+    "prefix": "atbs",
+    "description": "答えで二分探索 (check(ok) = true, check(ng) = false)",
+    "body": [
+      "auto check = [&](long long x) -> bool {",
+      "    return ${1:true};",
+      "};",
+      "long long ok = ${2:0}, ng = ${3:1000000000000000000LL};",
+      "while (abs(ok - ng) > 1) {",
+      "    long long mid = ok + (ng - ok) / 2;",
+      "    if (check(mid)) ok = mid;",
+      "    else ng = mid;",
+      "}",
+      "cout << ok << '\\n';",
+      "$0"
+    ]
+  },
+  "atcoder: coordinate compression": {
+    "prefix": "atcomp",
+    "description": "座標圧縮 (元の値 -> idx(x), 復元 -> xs[i])",
+    "body": [
+      "auto xs = ${1:A};",
+      "sort(xs.begin(), xs.end());",
+      "xs.erase(unique(xs.begin(), xs.end()), xs.end());",
+      "auto idx = [&](long long x) -> int {",
+      "    return lower_bound(xs.begin(), xs.end(), x) - xs.begin();",
+      "};",
+      "$0"
+    ]
+  },
+  "atcoder: sieve (smallest prime factor)": {
+    "prefix": "atsieve",
+    "description": "最小素因数テーブル + 素因数分解 (x >= 1)",
+    "body": [
+      "vector<int> sieve(int n) {",
+      "    vector<int> spf(n + 1);",
+      "    iota(spf.begin(), spf.end(), 0);",
+      "    for (int i = 2; 1LL * i * i <= n; ++i) {",
+      "        if (spf[i] != i) continue;",
+      "        for (long long j = 1LL * i * i; j <= n; j += i) {",
+      "            if (spf[j] == j) spf[j] = i;",
+      "        }",
+      "    }",
+      "    return spf;",
+      "}",
+      "map<int, int> factorize_spf(int x, const vector<int> &spf) {",
+      "    map<int, int> res;",
+      "    while (x > 1) {",
+      "        ++res[spf[x]];",
+      "        x /= spf[x];",
+      "    }",
+      "    return res;",
+      "}",
+      "$0"
+    ]
+  },
+  "atcoder: trial division factorize": {
+    "prefix": "atfact",
+    "description": "試し割り素因数分解 O(sqrt N), n >= 1",
+    "body": [
+      "map<long long, int> factorize(long long n) {",
+      "    map<long long, int> res;",
+      "    for (long long d = 2; d <= n / d; ++d) {",
+      "        while (n % d == 0) {",
+      "            ++res[d];",
+      "            n /= d;",
+      "        }",
+      "    }",
+      "    if (n > 1) ++res[n];",
+      "    return res;",
+      "}",
+      "$0"
+    ]
+  },
+  "atcoder: ordered multiset": {
+    "prefix": "atsl",
+    "description": "順序付き多重集合 (挿入・削除・lower_bound O(log N), 添字アクセスなし)",
+    "body": [
+      "multiset<long long> ${1:sl};",
+      "// ${1:sl}.insert(x);",
+      "// auto it = ${1:sl}.find(x); if (it != ${1:sl}.end()) ${1:sl}.erase(it); // 1個削除",
+      "// auto it = ${1:sl}.lower_bound(x); // x 以上の最初の要素",
+      "$0"
+    ]
+  }
+}

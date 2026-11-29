@@ -68,8 +68,9 @@ sudo apt install w3m gh
 | `codex/config.toml` | GPT-6.1 Sol、medium、Auto-review、workspace-write、Herdr用hooks | `~/.codex/config.toml` にマージ |
 | `herdr/config.toml` | 作業ディレクトリの引き継ぎ、ペインのエージェント名、アプリ内通知、セッション復元 | `~/.config/herdr/config.toml` へシンボリックリンク |
 | `fish/config.fish` | `c` で直下のディレクトリを fzf 選択、`c ..` などの引数付き移動、`cdr` で ghq リポジトリ選択、`wr` で AtCoder/GitHub を表示 | `~/.config/fish/config.fish` へシンボリックリンク |
-| `nvim/init.lua` | netrw のツリー表示と `:cd` 後の表示更新、ファイルを開いたときの作業ディレクトリ追従、PDF を xpdf で表示、Git の変更表示、Python スニペットと単語の候補表示、Enter での確定・展開、`:cd<Tab>` でディレクトリを fzf 選択、`-` で netrw を開く、`Space y` でファイル全体をコピー | `~/.config/nvim/init.lua` へシンボリックリンク |
+| `nvim/init.lua` | netrw のツリー表示と `:cd` 後の表示更新、ファイルを開いたときの作業ディレクトリ追従、PDF を xpdf で表示、Git の変更表示、Python・C++ の LSP 補完とスニペット・単語の候補表示、Enter での確定・展開、`:cd<Tab>` でディレクトリを fzf 選択、`-` で netrw を開く、`Space y` でファイル全体をコピー | `~/.config/nvim/init.lua` へシンボリックリンク |
 | `nvim/snippets/python.json` | Python 用スニペット | `~/.config/nvim/snippets/python.json` へシンボリックリンク |
+| `nvim/snippets/cpp.json` | C++ 用スニペット (Python と共通の略語) | `~/.config/nvim/snippets/cpp.json` へシンボリックリンク |
 | `bash/exec-fish.bash` | `c` で直下のディレクトリを fzf 選択、引数付き移動、対話 bash から `exec fish` | `~/.bashrc` の末尾に管理ブロックを追加 |
 
 通常の `nvim` にも ryoppippi さんの設定から、透過背景の Kanagawa Dragon、行番号・相対行番号、カーソル行・列の表示、検索画面を取り込んでいる。入力中や別ウィンドウへ移ったときは相対行番号とカーソル列を消す。行の折り返しとステータス行は非表示にし、既存のインデントガイドを使う。
@@ -96,6 +97,18 @@ npm install --global pyright
 括弧 `()`・`[]`・`{}`、引用符の片側を入力すると閉じ側も挿入してカーソルを間に置く。閉じ側を入力すると既存の閉じ文字を通過し、空のペアで Backspace を押すと両側を削除する。
 Python ファイルを開くと言語サーバーが起動し、`self.` やインスタンスの `.` の後に型に応じたメソッド・属性候補を表示する。候補は上下キーまたは `Ctrl-n` / `Ctrl-p` で選び、Enter で確定する。`Ctrl-Space` で候補を再表示し、`Ctrl-e` で閉じる。既存の Python スニペットは候補から確定するか、略語の後で Tab を押して展開する。展開中の入力欄は Tab / Shift-Tab で移動できる。
 通常・挿入・ビジュアルモードでカーソルを約1秒止めると、その位置の docstring・型情報をフォーカスを移さず表示する（LSP が情報を返すシンボルが対象）。補完候補の表示中は候補側の説明を使う。移動や入力、モード変更で自動表示を閉じる。ノーマルモードの `K` でも表示でき、引数の入力中に `Ctrl-k` を押すと引数の説明を表示する。仮想環境は起動元の `VIRTUAL_ENV`、またはプロジェクト直下の `.venv` を使う。負荷を抑えるため診断は開いているファイルに限定し、プロジェクト探索はホーム手前で止める。
+
+C++ も同じ補完・スニペット操作、`K`、`Ctrl-k`、約1秒停止でのドキュメント表示を使える。インデントは Python と同じスペース4つ。Linux 側に clangd を用意する。
+
+```sh
+sudo apt install clangd
+```
+
+この PC では Ubuntu の clangd 18 と必要なライブラリを `~/.local/opt/clangd-18` に配置し、`~/.local/bin/clangd` から起動する。システムへのインストールは不要。
+
+clangd はワーカー数1・バックグラウンド索引なしで起動する。ビルド設定のない単独ファイルは C++17 として解析し、プロジェクトの `compile_commands.json` / `compile_flags.txt` がある場合はその設定を使う。プロジェクトルート探索はホーム手前で止める。[clangd のビルド設定](https://clangd.llvm.org/installation.html)、[索引・並列数の設定](https://clangd.llvm.org/troubleshooting.html)を参照。
+
+C++ スニペットは `atmain`（`bits/stdc++.h` + `solve()` + 高速入出力）、`ii` / `mi` / `ab` / `abc`（整数入力）、`si`（文字列入力）、`arr` / `li`（整数列）、`gi`（無向グラフ）に対応する。`atuf`、`atbit`、`atdij`、`atncr`、`atdfs`、`atbfs`、`atbfsg`、`atgrid`、`atacc`、`atimos`、`atbs`、`atcomp`、`atsieve`、`atfact` も Python と同じ略語で展開する。`atout` は flush しない改行出力、`atin` は高速入出力の設定、`atsl` は `multiset`（添字アクセスなし）。Python 専用の `atrec` は追加しない。標準ライブラリの名前は `atmain` の `using namespace std;` を前提とし、関数・構造体の定義は `solve()` の外、探索や入力などの処理は中へ展開する。
 
 この PC には [ryoppippi/dotfiles の Neovim 設定](https://github.com/ryoppippi/dotfiles/tree/7399630c1273a69e03e07d0cf108a78affc90942/nvim) も `~/.config/nvim-ryoppippi` に別途配置している。
 

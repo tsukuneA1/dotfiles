@@ -61,18 +61,22 @@ local function setup_view_and_search()
         config = function()
           local cmp = require("cmp")
           local luasnip = require("luasnip")
-          local snippets = vim.json.decode(table.concat(
-            vim.fn.readfile(vim.fn.stdpath("config") .. "/snippets/python.json"), "\n"))
-          local python_snippets = {}
-          for name, snippet in pairs(snippets) do
-            local prefixes = type(snippet.prefix) == "table" and snippet.prefix or { snippet.prefix }
-            for _, prefix in ipairs(prefixes) do
-              python_snippets[#python_snippets + 1] = luasnip.parser.parse_snippet({
-                trig = prefix, name = name, dscr = snippet.description,
-              }, type(snippet.body) == "table" and table.concat(snippet.body, "\n") or snippet.body)
+          for _, filetype in ipairs({ "python", "cpp" }) do
+            local path = vim.fn.stdpath("config") .. "/snippets/" .. filetype .. ".json"
+            if vim.fn.filereadable(path) == 1 then
+              local snippets = vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
+              local parsed = {}
+              for name, snippet in pairs(snippets) do
+                local prefixes = type(snippet.prefix) == "table" and snippet.prefix or { snippet.prefix }
+                for _, prefix in ipairs(prefixes) do
+                  parsed[#parsed + 1] = luasnip.parser.parse_snippet({
+                    trig = prefix, name = name, dscr = snippet.description,
+                  }, type(snippet.body) == "table" and table.concat(snippet.body, "\n") or snippet.body)
+                end
+              end
+              luasnip.add_snippets(filetype, parsed)
             end
           end
-          luasnip.add_snippets("python", python_snippets)
           cmp.setup({
             snippet = { expand = function(args) luasnip.lsp_expand(args.body) end },
             completion = { completeopt = "menu,menuone,noinsert" },
@@ -221,7 +225,7 @@ end
 highlight_indent_guides()
 vim.api.nvim_create_autocmd("ColorScheme", { callback = highlight_indent_guides })
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = "python",
+  pattern = { "python", "cpp" },
   callback = function()
     vim.bo.expandtab = true
     vim.bo.shiftwidth = 4
@@ -267,6 +271,39 @@ vim.api.nvim_create_autocmd("FileType", {
         })
         vim.keymap.set("i", "<C-k>", vim.lsp.buf.signature_help, {
           buffer = buf, desc = "Show Python function parameters",
+        })
+      end,
+    })
+  end,
+})
+-- Match Python's completion and documentation controls for C++.
+local warned_missing_clangd = false
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "cpp",
+  callback = function(args)
+    if vim.fn.executable("clangd") ~= 1 then
+      if not warned_missing_clangd then
+        warned_missing_clangd = true
+        vim.notify("C++ completion and docs require clangd: sudo apt install clangd", vim.log.levels.WARN)
+      end
+      return
+    end
+    local directory = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(args.buf), ":p:h")
+    local marker = vim.fs.find({ "compile_commands.json", "compile_flags.txt", ".clangd", "CMakeLists.txt", ".git" }, {
+      path = directory, upward = true, stop = vim.fn.expand("~"),
+    })[1]
+    vim.lsp.start({
+      name = "clangd",
+      cmd = { "clangd", "--background-index=false", "-j=1", "--header-insertion=never" },
+      root_dir = marker and vim.fs.dirname(marker) or directory,
+      capabilities = require("cmp_nvim_lsp").default_capabilities(),
+      init_options = { fallbackFlags = { "-std=c++17" } },
+      on_attach = function(_, buf)
+        vim.keymap.set("n", "K", vim.lsp.buf.hover, {
+          buffer = buf, desc = "Show C++ documentation",
+        })
+        vim.keymap.set("i", "<C-k>", vim.lsp.buf.signature_help, {
+          buffer = buf, desc = "Show C++ function parameters",
         })
       end,
     })

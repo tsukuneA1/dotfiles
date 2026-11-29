@@ -44,3 +44,10 @@ end
 function wr --description 'Short form of webread'
     webread $argv
 end
+
+function cpp
+    cat $argv[1] | clip.exe
+    g++ -std=c++23 -O2 $argv[1] -o /tmp/atcoder
+    and /tmp/atcoder
+end
+
