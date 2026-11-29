@@ -727,6 +727,8 @@ find "$1" -mindepth 1 -maxdepth 6 \( -name .git -o -name node_modules -o -name .
   vim.cmd.startinsert()
 end
 
+vim.opt.clipboard = "unnamedplus"
+
 vim.keymap.set("c", "<Tab>", function()
   if vim.fn.getcmdtype() ~= ":" then return "<Tab>" end
   local line = vim.fn.getcmdline()
