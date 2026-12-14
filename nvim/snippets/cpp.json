@@ -77,8 +77,11 @@
     "body": [
       "#include <bits/stdc++.h>",
       "using namespace std;",
+      "using ll = long long;",
+      "ll INF = 2e18;",
       "",
       "int main() {",
+      "  $0",
       "}"
     ]
   },
@@ -384,6 +387,13 @@
       "// auto it = ${1:sl}.find(x); if (it != ${1:sl}.end()) ${1:sl}.erase(it); // 1個削除",
       "// auto it = ${1:sl}.lower_bound(x); // x 以上の最初の要素",
       "$0"
+    ]
+  },
+  "grid bfs": {
+    "prefix": "gridbfs",
+    "body": [
+      "int h, w;",
+      ""
     ]
   }
 }

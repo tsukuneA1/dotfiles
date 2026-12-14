@@ -50,3 +50,8 @@ function cpp
     and /tmp/atcoder
 end
 
+function cppd
+    g++ -std=c++23 -O2 -DLOCAL $argv[1] -o /tmp/atcoder
+    and /tmp/atcoder
+end
+
