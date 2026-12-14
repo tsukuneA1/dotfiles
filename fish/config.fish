@@ -46,7 +46,7 @@ function wr --description 'Short form of webread'
 end
 
 function cpp
-    g++ -std=c++23 -O2 $argv[1] -o /tmp/atcoder
+    g++ -std=c++23 -O2 -DLOCAL $argv[1] -o /tmp/atcoder
     and /tmp/atcoder
 end
 
