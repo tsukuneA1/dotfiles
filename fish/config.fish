@@ -55,3 +55,7 @@ function cppd
     and /tmp/atcoder
 end
 
+function py --description 'Run Python with local debug output enabled'
+    env LOCAL=1 python3 $argv
+end
+

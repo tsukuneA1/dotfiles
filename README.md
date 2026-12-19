@@ -110,6 +110,8 @@ clangd はワーカー数1・バックグラウンド索引なしで起動する
 
 C++ スニペットは `atmain`（`bits/stdc++.h` + `solve()` + 高速入出力）、`ii` / `mi` / `ab` / `abc`（整数入力）、`si`（文字列入力）、`arr` / `li`（整数列）、`gi`（無向グラフ）に対応する。`atuf`、`atbit`、`atdij`、`atncr`、`atdfs`、`atbfs`、`atbfsg`、`atgrid`、`atacc`、`atimos`、`atbs`、`atcomp`、`atsieve`、`atfact` も Python と同じ略語で展開する。`atout` は flush しない改行出力、`atin` は高速入出力の設定、`atsl` は `multiset`（添字アクセスなし）。Python 専用の `atrec` は追加しない。標準ライブラリの名前は `atmain` の `using namespace std;` を前提とし、関数・構造体の定義は `solve()` の外、探索や入力などの処理は中へ展開する。
 
+Python の `atmain` は `debug(a, b)` や `debug(stage="search", a=a)` に対応する。fish で `py main.py` を実行すると `LOCAL=1` がそのプロセスだけに設定され、時刻・行番号・変数名・値を標準エラー出力へ表示する。端末では色分けし、リダイレクト時は色を付けない。通常の `python3 main.py` では `LOCAL=1` が設定されていなければデバッグ出力は無効になる。ただし引数の評価は行われるため、`debug(input())` のような副作用のある呼び出しは避ける。変数名が判定できない場合は `arg1` などを使うため、確実なラベルが必要な場合はキーワード引数を使う。
+
 この PC には [ryoppippi/dotfiles の Neovim 設定](https://github.com/ryoppippi/dotfiles/tree/7399630c1273a69e03e07d0cf108a78affc90942/nvim) も `~/.config/nvim-ryoppippi` に別途配置している。
 
 ```sh
